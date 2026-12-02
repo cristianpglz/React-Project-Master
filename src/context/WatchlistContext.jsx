@@ -53,9 +53,18 @@ function updateProgress(id, delta) {
     })
   );
 }
+function rateAnime(id, rating) {
+  setWatchlist((prev) =>
+    prev.map((item) =>
+      item.id === id ? { ...item, rating: item.rating === rating ? 0 : rating } : item
+    )
+  );
+}
   return (
-    <WatchlistContext.Provider value={{ watchlist, toggleAnime, isInWatchlist, updateStatus, updateProgress }}>
-      {children}
+    <WatchlistContext.Provider
+      value={{ watchlist, toggleAnime, isInWatchlist, updateStatus, updateProgress, rateAnime }}
+    >      
+    {children}
     </WatchlistContext.Provider>
   );
 }

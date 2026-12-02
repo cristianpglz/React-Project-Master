@@ -11,7 +11,8 @@ const STATUSES = [
 ];
 
 function WatchlistPage() {
-  const { watchlist, toggleAnime, updateStatus, updateProgress } = useWatchlist();  const [filter, setFilter] = useState('todos');
+  const { watchlist, toggleAnime, updateStatus, updateProgress, rateAnime } = useWatchlist();  
+  const [filter, setFilter] = useState('todos');
 
   const visibleList = watchlist.filter((anime) => {
     if (filter === 'todos') return true;
@@ -89,6 +90,26 @@ function WatchlistPage() {
                       <AnimePoster src={anime.image} title={anime.title} />
                       <p style={{ padding: '0.75rem', fontWeight: 600 }}>{anime.title}</p>
                     </Link>
+                                     <div style={{ display: 'flex', gap: '2px', padding: '0 0.75rem 0.4rem' }}>
+                   {[1, 2, 3, 4, 5].map((star) => (
+                     <button
+                       key={star}
+                       type="button"
+                       onClick={() => rateAnime(anime.id, star)}
+                       aria-label={`Puntuar ${star} de 5`}
+                       style={{
+                         background: 'none',
+                         border: 'none',
+                         cursor: 'pointer',
+                         fontSize: '1.1rem',
+                         color: star <= (anime.rating || 0) ? 'var(--warning)' : 'var(--border)',
+                         padding: 0,
+                       }}
+                     >
+                       ★
+                     </button>
+                   ))}
+                 </div>
                   <div style={{ padding: '0 0.75rem 0.6rem' }}>
                    <div
                      style={{

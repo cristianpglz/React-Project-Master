@@ -6,6 +6,14 @@ import { useTypewriter } from '../hooks/useTypewriter';
 import { YouTubeTrailer } from '../components/YouTubeTrailer';
 import { useWatchlist } from '../context/WatchlistContext';
 import { AnimePoster } from '../components/AnimePoster';
+import { AnimeCard } from '../components/AnimeCard';
+
+
+const REAL_GENRES = [
+  'action', 'adventure', 'comedy', 'drama', 'fantasy', 'romance',
+  'sci-fi', 'mystery', 'horror', 'sports', 'thriller', 'supernatural',
+  'psychological', 'mecha', 'magic', 'isekai', 'slice-of-life', 'school-life',
+];
 
 function ProductDetailPage() {
   // useParams lee el segmento dinámico ":id" de la URL /product/:id
@@ -13,9 +21,31 @@ function ProductDetailPage() {
   const { toggleAnime, isInWatchlist } = useWatchlist();
   const saved = isInWatchlist(id);
   const navigate = useNavigate();
-  const { data, loading, error } = useFetch(`https://kitsu.app/api/edge/anime/${id}`); // Llamamos a la API con el ID del producto para obtener los detalles del anime
-  const anime = data?.data?.attributes; // Guardamos los atributos del anime en una variable para usarlos en el renderizado
+    const { data, loading, error } = useFetch(
+    `https://kitsu.app/api/edge/anime/${id}?include=categories`
+  );
+  const anime = data?.data?.attributes;
 
+  // Sacamos el primer género del anime para pedir 5 parecidos
+  const genreSlugs = (data?.included || [])
+  .map((cat) => cat.attributes?.slug)
+  .filter((slug) => REAL_GENRES.includes(slug))
+  .slice(0, 2);
+
+  const categoriesFilter =
+    genreSlugs.join(',') || data?.included?.[0]?.attributes?.slug;
+
+  const relatedUrl = categoriesFilter
+    ? `https://kitsu.app/api/edge/anime?filter[categories]=${categoriesFilter}&filter[subtype]=TV&filter[ageRating]=G,PG,R&filter[year]=2000..${new Date().getFullYear()}&sort=popularityRank&page[limit]=6`
+    : null;
+
+  const { data: relatedData } = useFetch(relatedUrl);
+  const relatedAnimes = (relatedData?.data || []).filter((item) => item.id !== id).slice(0, 5);
+
+  // Sube arriba suave si haces clic en un anime recomendado
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [id]);
   const [translatedSynopsis, setTranslatedSynopsis] = useState('');
 
   useEffect(() => {
@@ -131,6 +161,23 @@ function ProductDetailPage() {
               </a>
             </div>
             
+          </div>
+        </div>
+      )}
+            {relatedAnimes.length > 0 && (
+        <div style={{ marginTop: '3rem' }}>
+          <h2>Animes parecidos</h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+              gap: '1.25rem',
+              marginTop: '1rem',
+            }}
+          >
+            {relatedAnimes.map((item, index) => (
+            <AnimeCard key={item.id} anime={item} index={index} />
+          ))}
           </div>
         </div>
       )}

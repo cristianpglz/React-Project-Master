@@ -1,10 +1,16 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useFetch} from '../hooks/useFetch';
 import { useDebounce } from '../hooks/useDebounce';
 import '../styles/AnimeCard.css';
 import { SortDropdown } from '../components/SortDropdown';
-import { AnimePoster, fetchAniListPoster } from '../components/AnimePoster';
+import { fetchAniListPoster } from '../components/AnimePoster';
+import { AnimeCard } from '../components/AnimeCard';
+import { useWatchlist } from '../context/WatchlistContext';
+
+  
+
+
 const GENRES = [
   { label: 'Todos', value: '' },
   { label: 'Acción', value: 'action' },
@@ -196,26 +202,11 @@ function HomePage() {
                 <div className="anime-card--skeleton-text" />
               </div>
             ))
-          : animes.map((anime, index) => (
-              <Link
-                key={anime.id}
-                to={`/product/${anime.id}`}
-                className="anime-card"
-                style={{ animationDelay: `${index * 90}ms` }}
-              >
-                <AnimePoster
-                  src={
-                    anime.attributes.posterImage?.medium ||
-                    anime.attributes.posterImage?.small ||
-                    anime.attributes.posterImage?.original
-                  }
-                  title={anime.attributes.canonicalTitle}
-                />
-                <p style={{ padding: '0.75rem', fontWeight: 600 }}>
-                  {anime.attributes.canonicalTitle}
-                </p>
-              </Link>
-            ))}
+            : animes.map((anime, index) => (
+           <AnimeCard key={anime.id} anime={anime} index={index} />
+          ))}
+
+           
       </div>
       <div className="pagination">
         <button className="btn" type="button" disabled={page === 0 || isLoading } onClick={() => goToPage(0)}>

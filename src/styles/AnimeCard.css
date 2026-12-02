@@ -9,6 +9,7 @@
   color: inherit;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   animation: cardFadeIn 0.35s ease backwards;
+  position: relative;
 }
 
 /* Efecto de hover para la tarjeta de anime */
@@ -128,4 +129,44 @@
 .sort-dropdown__option--active {
   background-color: var(--accent-soft);
   font-weight: 600;
+}
+.anime-card__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(15, 17, 26, 0.82);
+  backdrop-filter: blur(4px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.anime-card__fav {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(15, 17, 26, 0.82);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.anime-card__fav:hover {
+  transform: scale(1.1);
+  border-color: var(--accent);
+}
+
+.anime-card__fav--saved {
+  background: var(--accent);
+  border-color: var(--accent);
 }
