@@ -1,0 +1,144 @@
+/* Variables globales de diseño (colores, fuentes, espaciados) */
+:root {
+  --bg-main: #0f111a;
+  --bg-card: #181b28;
+  --bg-elevated: #222638;
+  --text-primary: #f4f5f7;
+  --text-secondary: #a1a7b8;
+  --accent: #ff4d6d;
+  --accent-hover: #e63958;
+  --accent-soft: rgba(255, 77, 109, 0.14);
+  --border: #2c3147;
+  --success: #2ec4b6;
+  --warning: #ffb703;
+  --radius: 12px;
+  --max-width: 1200px;
+  --shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+/* Reset básico para que todos los navegadores se comporten igual */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Contenedor principal reutilizable y responsive */
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding: 0 1.5rem;
+  }
+}
+
+/* Estructura de página completa para mantener el Footer siempre abajo */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.pagination__info {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.btn {
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}.skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background-color: var(--bg-elevated);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
+}
+
+
+.btn--shake {
+  animation: attentionShake 5s ease-in-out infinite;
+}
+
+.btn--shake:hover {
+  animation: none;
+}
+
+@keyframes attentionShake {
+  0%, 10%, 26%, 100% { transform: translateX(0); }
+  13%, 19%, 23% { transform: translateX(-5px) rotate(-1.5deg); }
+  16%, 21% { transform: translateX(5px) rotate(1.5deg); }
+}
