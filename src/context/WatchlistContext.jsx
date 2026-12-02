@@ -19,16 +19,42 @@ export function WatchlistProvider({ children }) {
     setWatchlist((prev) => {
       const exists = prev.some((item) => item.id === anime.id);
       if (exists) return prev.filter((item) => item.id !== anime.id);
-      return [...prev, anime];
+      return [...prev, { ...anime, status: 'pendiente', watchedEpisodes: 0 }];
     });
   }
 
   function isInWatchlist(id) {
     return watchlist.some((item) => item.id === id);
   }
+  function updateStatus(id, newStatus) {
+  setWatchlist((prev) =>
+    prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
+  );
+}
+function updateProgress(id, delta) {
+  setWatchlist((prev) =>
+    prev.map((item) => {
+      if (item.id !== id) return item;
 
+      const current = item.watchedEpisodes || 0;
+      const max = item.episodes || Infinity;
+      const nextCount = Math.min(max, Math.max(0, current + delta));
+
+      let nextStatus = item.status || 'pendiente';
+      if (item.episodes && nextCount >= item.episodes) {
+        nextStatus = 'terminado';
+      } else if (nextCount > 0 && nextStatus === 'pendiente') {
+        nextStatus = 'viendo';
+      } else if (nextCount === 0 && nextStatus === 'viendo') {
+        nextStatus = 'pendiente';
+      }
+
+      return { ...item, watchedEpisodes: nextCount, status: nextStatus };
+    })
+  );
+}
   return (
-    <WatchlistContext.Provider value={{ watchlist, toggleAnime, isInWatchlist }}>
+    <WatchlistContext.Provider value={{ watchlist, toggleAnime, isInWatchlist, updateStatus, updateProgress }}>
       {children}
     </WatchlistContext.Provider>
   );

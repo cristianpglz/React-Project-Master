@@ -22,6 +22,29 @@
   font-weight: 700;
   font-size: 1.15rem;
   letter-spacing: 0.02em;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.navbar__logo:hover {
+  color: var(--accent);
+  transform: scale(1.08);
+}
+
+.navbar__logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.05rem;
+  animation: attentionShake 5s ease-in-out infinite;
+}
+
+.navbar__logo:hover .navbar__logo-mark {
+  animation-play-state: paused;
 }
 
 .navbar__logo-mark {

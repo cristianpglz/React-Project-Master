@@ -16,7 +16,7 @@ function Navbar() {
           <span className="navbar__logo-mark" aria-hidden="true">
             狐
           </span>
-          <span>Kitsune Store</span>
+          <span>Kitsune Hub</span>
         </Link>
 
         <button

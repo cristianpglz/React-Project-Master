@@ -133,16 +133,16 @@ function HomePage() {
   const animes = resolved.source === data ? resolved.items : [];  const totalPages = Math.ceil((data?.meta?.count || 0) / 15); // Calculamos el total de paginas dividiendo el total de resultados entre 15 (el limite de resultados por pagina)
   return (
     <section className="container" style={{ paddingBlock: '2rem' }}>
-      <h1>Catálogo Anime y Manga</h1>
+      <h1>Catálogo Anime</h1>
       <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
-        Aquí cargaremos los productos reales desde la API con buscador y filtros por género.
+        Explora series, mira sus tráilers y guárdalos en tu lista.
       </p>
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="busca un anime (ej: Naruto, One Piece, Bleach...)"
+          placeholder="Busca un anime (ej: Naruto, One Piece, Bleach...)"
           style={{
             padding: '0.6rem 1rem',
             background: 'var(--bg-card)',
