@@ -8,7 +8,7 @@ function NotFoundPage() {
     >
       <h1>404 — Página no encontrada</h1>
       <p style={{ color: 'var(--text-secondary)', margin: '0.75rem 0 1.5rem' }}>
-        La ruta que has visitado no existe en Kitsune Store.
+        La ruta que has visitado no existe en Kitsune Hub.
       </p>
       <Link
         to="/"

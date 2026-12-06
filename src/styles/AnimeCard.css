@@ -1,5 +1,6 @@
-/* Estilos para la tarjeta de anime */
+/* Tarjeta de anime con posicionamiento relativo para alojar chapita y botón de favorito */
 .anime-card {
+  position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -8,25 +9,24 @@
   text-decoration: none;
   color: inherit;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  /* `backwards` evita que el estado final de la animación bloquee el `transform` del :hover */
   animation: cardFadeIn 0.35s ease backwards;
-  position: relative;
 }
 
-/* Efecto de hover para la tarjeta de anime */
 .anime-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
   border-color: var(--accent);
 }
 
-/* Efecto de zoom suave en la imagen */
 .anime-card img {
   transition: transform 0.3s ease;
 }
-/* Efecto de zoom al pasar el ratón por encima de la imagen */
+
 .anime-card:hover img {
   transform: scale(1.05);
 }
+
 @keyframes cardFadeIn {
   from {
     opacity: 0;
@@ -38,6 +38,7 @@
   }
 }
 
+/* Tarjeta fantasma durante la carga de la API */
 .anime-card--skeleton {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -59,6 +60,8 @@
   background: var(--bg-elevated);
   width: 75%;
 }
+
+/* Barra de categorías con colapso suave cuando el usuario escribe en el buscador */
 .genres-bar {
   display: flex;
   gap: 0.5rem;
@@ -76,6 +79,8 @@
   margin-top: 0;
   pointer-events: none;
 }
+
+/* Desplegable personalizado de ordenación */
 .sort-dropdown {
   position: relative;
 }
@@ -130,6 +135,8 @@
   background-color: var(--accent-soft);
   font-weight: 600;
 }
+
+/* Elementos flotantes sobre la portada de cada tarjeta */
 .anime-card__badge {
   position: absolute;
   top: 8px;

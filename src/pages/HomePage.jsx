@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useFetch} from '../hooks/useFetch';
+import { useFetch } from '../hooks/useFetch';
 import { useDebounce } from '../hooks/useDebounce';
-import '../styles/AnimeCard.css';
 import { SortDropdown } from '../components/SortDropdown';
 import { fetchAniListPoster } from '../components/AnimePoster';
 import { AnimeCard } from '../components/AnimeCard';
-import { useWatchlist } from '../context/WatchlistContext';
+import '../styles/AnimeCard.css';
 
-  
+const ITEMS_PER_PAGE = 15;
+const MIN_RELEASE_YEAR = 2000;
+const SEARCH_DEBOUNCE_MS = 800;
+const IMAGE_PRELOAD_TIMEOUT_MS = 3000;
 
-
-const GENRES = [
+const GENRE_FILTERS = [
   { label: 'Todos', value: '' },
   { label: 'Acción', value: 'action' },
   { label: 'Aventura', value: 'adventure' },
@@ -20,93 +21,122 @@ const GENRES = [
   { label: 'Fantasía', value: 'fantasy' },
   { label: 'Romance', value: 'romance' },
 ];
+
+/**
+ * Descarga una imagen en memoria antes de mostrar la cuadrícula para que todas
+ * las portadas aparezcan sincronizadas sin saltos visuales.
+ */
 function preloadImage(url) {
   return new Promise((resolve) => {
     if (!url) return resolve(false);
-    const img = new Image();
-    const timer = setTimeout(() => resolve(false), 3000);
-    img.onload = () => { clearTimeout(timer); resolve(true); };
-    img.onerror = () => { clearTimeout(timer); resolve(false); };
-    img.src = url;
+
+    const image = new Image();
+    const timeoutId = setTimeout(() => resolve(false), IMAGE_PRELOAD_TIMEOUT_MS);
+
+    image.onload = () => {
+      clearTimeout(timeoutId);
+      resolve(true);
+    };
+    image.onerror = () => {
+      clearTimeout(timeoutId);
+      resolve(false);
+    };
+    image.src = url;
   });
 }
+
+/**
+ * Catálogo principal de series anime.
+ * Sincroniza búsqueda, género, orden y página en la URL (`useSearchParams`) para
+ * conservar la posición exacta al navegar a una ficha y volver atrás.
+ */
 function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const page = Math.max(0, Number(searchParams.get('page') || 1) - 1);
-  const genre = searchParams.get('genre') || '';
-  const q = searchParams.get('q') || '';
-  const sort = searchParams.get('sort') || 'popularityRank';
-  const [search, setSearch] = useState(() => searchParams.get('q') || '');
-  const debouncedSearch = useDebounce(search, 800);
 
-  // Guarda la búsqueda en la URL y vuelve a la página 1 solo cuando cambia el texto
+  // En la URL la página empieza en 1 para el usuario, pero la API usa base 0 para el offset.
+  const currentPage = Math.max(0, Number(searchParams.get('page') || 1) - 1);
+  const selectedGenre = searchParams.get('genre') || '';
+  const searchQuery = searchParams.get('q') || '';
+  const selectedSort = searchParams.get('sort') || 'popularityRank';
+
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
+  const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS);
+
+  // Cuando el usuario deja de teclear, volcamos la búsqueda a la URL y limpiamos filtros previos.
   useEffect(() => {
-    const currentQ = searchParams.get('q') || '';
-    const nextQ = debouncedSearch.trim();
-    if (currentQ === nextQ) return;
+    const urlQuery = searchParams.get('q') || '';
+    const trimmedQuery = debouncedSearch.trim();
+    if (urlQuery === trimmedQuery) return;
 
-    const next = new URLSearchParams(searchParams);
-    if (nextQ) {
-      next.set('q', nextQ);
-      next.delete('genre');
-      next.delete('sort');
+    const updatedParams = new URLSearchParams(searchParams);
+    if (trimmedQuery) {
+      updatedParams.set('q', trimmedQuery);
+      // Kitsu no permite combinar búsqueda textual (`filter[text]`) con `sort` ni conviene
+      // restringir una búsqueda directa por un género seleccionado anteriormente.
+      updatedParams.delete('genre');
+      updatedParams.delete('sort');
     } else {
-      next.delete('q');
+      updatedParams.delete('q');
     }
-    next.delete('page');
-    setSearchParams(next, { replace: true });
+    updatedParams.delete('page');
+    setSearchParams(updatedParams, { replace: true });
   }, [debouncedSearch]);
 
-  function goToPage(newPage) {
-    const next = new URLSearchParams(searchParams);
-    if (newPage <= 0) next.delete('page');
-    else next.set('page', String(newPage + 1));
-    setSearchParams(next);
+  function goToPage(targetPage) {
+    const updatedParams = new URLSearchParams(searchParams);
+    if (targetPage <= 0) updatedParams.delete('page');
+    else updatedParams.set('page', String(targetPage + 1));
+
+    setSearchParams(updatedParams);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function selectGenre(newGenre) {
-    setSearch('');
-    const next = new URLSearchParams(searchParams);
-    if (newGenre) next.set('genre', newGenre);
-    else next.delete('genre');
-    next.delete('q');
-    next.delete('page');
-    setSearchParams(next);
+  function handleGenreChange(newGenre) {
+    setSearchInput('');
+    const updatedParams = new URLSearchParams(searchParams);
+    if (newGenre) updatedParams.set('genre', newGenre);
+    else updatedParams.delete('genre');
+
+    updatedParams.delete('q');
+    updatedParams.delete('page');
+    setSearchParams(updatedParams);
   }
 
-  function selectSort(newSort) {
-    setSearch('');
-    const next = new URLSearchParams(searchParams);
-    if (newSort === 'popularityRank') next.delete('sort');
-    else next.set('sort', newSort);
-    next.delete('q');
-    next.delete('page');
-    setSearchParams(next);
+  function handleSortChange(newSort) {
+    setSearchInput('');
+    const updatedParams = new URLSearchParams(searchParams);
+    if (newSort === 'popularityRank') updatedParams.delete('sort');
+    else updatedParams.set('sort', newSort);
+
+    updatedParams.delete('q');
+    updatedParams.delete('page');
+    setSearchParams(updatedParams);
   }
 
-  const params = new URLSearchParams({
-    'page[limit]': '15',
-    'page[offset]': String(page * 15),
-    
+  // Construimos la petición a Kitsu filtrando solo series TV emitidas desde el año 2000 y sin R18.
+  const queryParams = new URLSearchParams({
+    'page[limit]': String(ITEMS_PER_PAGE),
+    'page[offset]': String(currentPage * ITEMS_PER_PAGE),
   });
-  
-  params.set('filter[subtype]', 'TV');
-  params.set('filter[status]', 'finished,current');
-  params.set('filter[ageRating]', 'G,PG,R');
-  params.set('filter[year]', `2000..${new Date().getFullYear()}`);
-  if (q) params.set('filter[text]', q);
-  else params.set('sort', sort);
-  if (genre) params.set('filter[categories]', genre);
+  queryParams.set('filter[subtype]', 'TV');
+  queryParams.set('filter[status]', 'finished,current');
+  queryParams.set('filter[ageRating]', 'G,PG,R');
+  queryParams.set('filter[year]', `${MIN_RELEASE_YEAR}..${new Date().getFullYear()}`);
 
-  const url = `https://kitsu.app/api/edge/anime?${params.toString()}`;
+  if (searchQuery) queryParams.set('filter[text]', searchQuery);
+  else queryParams.set('sort', selectedSort);
 
-  const { data, loading, error } = useFetch(url); // Pedimos los datos a la API, si devuelve algo,lo guardamos en data, si esta cargando, lo guardamos en loading, si hay un error, lo guardamos en error
-  const [resolved, setResolved] = useState({ source: null, items: [] });
+  if (selectedGenre) queryParams.set('filter[categories]', selectedGenre);
+
+  const kitsuUrl = `https://kitsu.app/api/edge/anime?${queryParams.toString()}`;
+  const { data, loading, error } = useFetch(kitsuUrl);
+
+  // Precargamos las portadas (con respaldo en AniList si falta alguna) antes de quitar los skeletons.
+  const [resolvedCatalog, setResolvedCatalog] = useState({ source: null, items: [] });
 
   useEffect(() => {
     if (!data?.data) {
-      setResolved({ source: null, items: [] });
+      setResolvedCatalog({ source: null, items: [] });
       return;
     }
 
@@ -122,12 +152,12 @@ function HomePage() {
           return { ...anime, finalPoster: kitsuPoster };
         }
 
-        const aniPoster = await fetchAniListPoster(anime.attributes.canonicalTitle);
-        await preloadImage(aniPoster);
-        return { ...anime, finalPoster: aniPoster };
+        const anilistPoster = await fetchAniListPoster(anime.attributes.canonicalTitle);
+        await preloadImage(anilistPoster);
+        return { ...anime, finalPoster: anilistPoster };
       })
-    ).then((items) => {
-      if (!cancelled) setResolved({ source: data, items });
+    ).then((resolvedItems) => {
+      if (!cancelled) setResolvedCatalog({ source: data, items: resolvedItems });
     });
 
     return () => {
@@ -135,19 +165,22 @@ function HomePage() {
     };
   }, [data]);
 
-  const isLoading = loading || (Boolean(data?.data) && resolved.source !== data);
-  const animes = resolved.source === data ? resolved.items : [];  const totalPages = Math.ceil((data?.meta?.count || 0) / 15); // Calculamos el total de paginas dividiendo el total de resultados entre 15 (el limite de resultados por pagina)
+  const isCatalogLoading = loading || (Boolean(data?.data) && resolvedCatalog.source !== data);
+  const animeList = resolvedCatalog.source === data ? resolvedCatalog.items : [];
+  const totalPages = Math.ceil((data?.meta?.count || 0) / ITEMS_PER_PAGE);
+
   return (
     <section className="container" style={{ paddingBlock: '2rem' }}>
       <h1>Catálogo Anime</h1>
       <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
         Explora series, mira sus tráilers y guárdalos en tu lista.
       </p>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
         <input
           type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
           placeholder="Busca un anime (ej: Naruto, One Piece, Bleach...)"
           style={{
             padding: '0.6rem 1rem',
@@ -159,69 +192,84 @@ function HomePage() {
           }}
         />
 
-        <SortDropdown value={sort} onChange={selectSort} />
+        <SortDropdown value={selectedSort} onChange={handleSortChange} />
       </div>
 
-      <div className={`genres-bar ${search.trim() ? 'genres-bar--hidden' : ''}`}>
-        {GENRES.map((g) => (
+      {/* Ocultamos suavemente las categorías mientras hay texto en el buscador */}
+      <div className={`genres-bar ${searchInput.trim() ? 'genres-bar--hidden' : ''}`}>
+        {GENRE_FILTERS.map((genreOption) => (
           <button
-            key={g.value || 'all'}
+            key={genreOption.value || 'all'}
             type="button"
             className="btn"
-            onClick={() => selectGenre(g.value)}
+            onClick={() => handleGenreChange(genreOption.value)}
             style={{
-              backgroundColor: genre === g.value ? 'var(--accent)' : undefined,
-              borderColor: genre === g.value ? 'var(--accent)' : undefined,
+              backgroundColor: selectedGenre === genreOption.value ? 'var(--accent)' : undefined,
+              borderColor: selectedGenre === genreOption.value ? 'var(--accent)' : undefined,
             }}
           >
-            {g.label}
+            {genreOption.label}
           </button>
         ))}
       </div>
 
-      {error && <p style={{ marginTop: '1rem', color: 'var(--accent)' }}>{error}</p> // Solo se dibuja si es True o hay un error
-      }
-      {!isLoading  && !error && animes.length === 0 && (
+      {error && <p style={{ marginTop: '1rem', color: 'var(--accent)' }}>{error}</p>}
+
+      {!isCatalogLoading && !error && animeList.length === 0 && (
         <p style={{ marginTop: '1.5rem', color: 'var(--text-secondary)' }}>
           No se encontraron animes con ese criterio.
         </p>
       )}
+
       <div
-      // Dibujamos los animes en una lista de tarjetas,si no hay nada, no se dibuja nada,si hay un error, se dibuja el error,si esta cargando, se dibuja el cargando
         style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-            gap: '1.25rem',
-            marginTop: '1.5rem'
-          }}
-        >
-        {isLoading 
-          ? Array.from({ length: 15 }).map((_, i) => (
-              <div key={i} className="anime-card--skeleton">
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+          gap: '1.25rem',
+          marginTop: '1.5rem',
+        }}
+      >
+        {isCatalogLoading
+          ? Array.from({ length: ITEMS_PER_PAGE }).map((_, skeletonIndex) => (
+              <div key={skeletonIndex} className="anime-card--skeleton">
                 <div className="anime-card--skeleton-img" />
                 <div className="anime-card--skeleton-text" />
               </div>
             ))
-            : animes.map((anime, index) => (
-           <AnimeCard key={anime.id} anime={anime} index={index} />
-          ))}
-
-           
+          : animeList.map((anime, index) => (
+              <AnimeCard key={anime.id} anime={anime} index={index} />
+            ))}
       </div>
+
       <div className="pagination">
-        <button className="btn" type="button" disabled={page === 0 || isLoading } onClick={() => goToPage(0)}>
+        <button
+          className="btn"
+          type="button"
+          disabled={currentPage === 0 || isCatalogLoading}
+          onClick={() => goToPage(0)}
+        >
           « Primera
         </button>
 
-        <button className="btn" type="button" disabled={page === 0 || isLoading } onClick={() => goToPage(page - 1)}>
+        <button
+          className="btn"
+          type="button"
+          disabled={currentPage === 0 || isCatalogLoading}
+          onClick={() => goToPage(currentPage - 1)}
+        >
           ← Anterior
         </button>
 
         <span className="pagination__info">
-          Página {page + 1} de {totalPages || 1}
+          Página {currentPage + 1} de {totalPages || 1}
         </span>
 
-        <button className="btn" type="button" disabled={!data?.links?.next || isLoading } onClick={() => goToPage(page + 1)}>
+        <button
+          className="btn"
+          type="button"
+          disabled={!data?.links?.next || isCatalogLoading}
+          onClick={() => goToPage(currentPage + 1)}
+        >
           Siguiente →
         </button>
       </div>

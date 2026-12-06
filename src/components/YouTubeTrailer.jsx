@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
+const YOUTUBE_API_SCRIPT_URL = 'https://www.youtube.com/iframe_api';
+
+/**
+ * Incrusta el tráiler oficial mediante la API de YouTube IFrame Player.
+ * Ventaja frente a un `<iframe>` plano: permite detectar errores `onError`
+ * (vídeo borrado, privado o bloqueado por país) y ocultar el reproductor roto.
+ */
 export function YouTubeTrailer({ videoId, title }) {
   const containerRef = useRef(null);
   const [hasError, setHasError] = useState(false);
@@ -14,6 +21,8 @@ export function YouTubeTrailer({ videoId, title }) {
     function createPlayer() {
       if (cancelled || !containerRef.current || !window.YT?.Player) return;
 
+      // Creamos un nodo hijo imperativo porque YT.Player sustituye el elemento destino
+      // por un <iframe>; así React conserva intacto su `containerRef` al desmontar.
       const mountNode = document.createElement('div');
       containerRef.current.innerHTML = '';
       containerRef.current.appendChild(mountNode);
@@ -39,16 +48,16 @@ export function YouTubeTrailer({ videoId, title }) {
     if (window.YT?.Player) {
       createPlayer();
     } else {
-      const prevCallback = window.onYouTubeIframeAPIReady;
+      const previousReadyCallback = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => {
-        if (prevCallback) prevCallback();
+        if (previousReadyCallback) previousReadyCallback();
         createPlayer();
       };
 
-      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-        const tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(tag);
+      if (!document.querySelector(`script[src="${YOUTUBE_API_SCRIPT_URL}"]`)) {
+        const scriptTag = document.createElement('script');
+        scriptTag.src = YOUTUBE_API_SCRIPT_URL;
+        document.head.appendChild(scriptTag);
       }
     }
 

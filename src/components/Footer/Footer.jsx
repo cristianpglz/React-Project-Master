@@ -4,9 +4,9 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="container footer__inner">
-        <p className="footer__brand">Kitsune Hub — Catalogo Anime</p>
+        <p className="footer__brand">Kitsune Hub — Catálogo y Watchlist de Anime</p>
         <p className="footer__note">
-          Proyecto 2 ReactJS · Datos vía Kitsu & AniList API
+          Proyecto React · Datos vía Kitsu &amp; AniList API · Persistencia con Supabase
         </p>
       </div>
     </footer>

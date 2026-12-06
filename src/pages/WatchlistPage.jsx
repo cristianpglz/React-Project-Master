@@ -1,23 +1,61 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWatchlist } from '../context/WatchlistContext';
+import { useAuth } from '../context/AuthContext';
 import { AnimePoster } from '../components/AnimePoster';
 import '../styles/AnimeCard.css';
 
-const STATUSES = [
+const WATCHLIST_STATUSES = [
   { value: 'pendiente', label: 'Pendiente', color: 'var(--warning)' },
   { value: 'viendo', label: 'Viendo', color: 'var(--accent)' },
   { value: 'terminado', label: 'Terminado', color: 'var(--success)' },
 ];
 
-function WatchlistPage() {
-  const { watchlist, toggleAnime, updateStatus, updateProgress, rateAnime } = useWatchlist();  
-  const [filter, setFilter] = useState('todos');
+const RATING_STARS = [1, 2, 3, 4, 5];
 
-  const visibleList = watchlist.filter((anime) => {
-    if (filter === 'todos') return true;
-    return (anime.status || 'pendiente') === filter;
+/**
+ * Página privada de seguimiento personal ("Mi Lista").
+ * Permite filtrar por estado, puntuar con estrellas y avanzar el contador de episodios.
+ */
+function WatchlistPage() {
+  const { watchlist, toggleAnime, updateStatus, updateProgress, rateAnime } = useWatchlist();
+  const { user, loadingAuth } = useAuth();
+  const [statusFilter, setStatusFilter] = useState('todos');
+
+  const filteredWatchlist = watchlist.filter((anime) => {
+    if (statusFilter === 'todos') return true;
+    return (anime.status || 'pendiente') === statusFilter;
   });
+
+  if (loadingAuth) {
+    return (
+      <section className="container" style={{ paddingBlock: '2rem' }}>
+        <p>Cargando sesión...</p>
+      </section>
+    );
+  }
+
+  if (!user) {
+    return (
+      <section className="container" style={{ paddingBlock: '3rem' }}>
+        <h1>Mi Lista</h1>
+        <p style={{ color: 'var(--text-secondary)', margin: '0.75rem 0 1.25rem' }}>
+          Inicia sesión para guardar animes y ver tu lista en la nube.
+        </p>
+        <Link
+          to="/login"
+          className="btn"
+          style={{
+            display: 'inline-block',
+            backgroundColor: 'var(--accent)',
+            borderColor: 'var(--accent)',
+          }}
+        >
+          Iniciar sesión / Crear cuenta
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <section className="container" style={{ paddingBlock: '2rem' }}>
@@ -38,32 +76,38 @@ function WatchlistPage() {
             <button
               type="button"
               className="btn"
-              onClick={() => setFilter('todos')}
+              onClick={() => setStatusFilter('todos')}
               style={{
-                backgroundColor: filter === 'todos' ? 'var(--accent)' : undefined,
-                borderColor: filter === 'todos' ? 'var(--accent)' : undefined,
+                backgroundColor: statusFilter === 'todos' ? 'var(--accent)' : undefined,
+                borderColor: statusFilter === 'todos' ? 'var(--accent)' : undefined,
               }}
             >
               Todos
             </button>
-            {STATUSES.map((st) => (
+
+            {WATCHLIST_STATUSES.map((statusOption) => (
               <button
-                key={st.value}
+                key={statusOption.value}
                 type="button"
                 className="btn"
-                onClick={() => setFilter(st.value)}
+                onClick={() => setStatusFilter(statusOption.value)}
                 style={{
-                  backgroundColor: filter === st.value ? st.color : undefined,
-                  borderColor: filter === st.value ? st.color : undefined,
-                  color: filter === st.value && st.value === 'pendiente' ? '#111' : undefined,
+                  backgroundColor:
+                    statusFilter === statusOption.value ? statusOption.color : undefined,
+                  borderColor:
+                    statusFilter === statusOption.value ? statusOption.color : undefined,
+                  color:
+                    statusFilter === statusOption.value && statusOption.value === 'pendiente'
+                      ? '#111'
+                      : undefined,
                 }}
               >
-                {st.label}
+                {statusOption.label}
               </button>
             ))}
           </div>
 
-          {visibleList.length === 0 ? (
+          {filteredWatchlist.length === 0 ? (
             <p style={{ marginTop: '1.5rem', color: 'var(--text-secondary)' }}>
               No tienes animes en este estado.
             </p>
@@ -76,10 +120,16 @@ function WatchlistPage() {
                 marginTop: '1.5rem',
               }}
             >
-              {visibleList.map((anime) => {
+              {filteredWatchlist.map((anime) => {
                 const currentStatus = anime.status || 'pendiente';
-                const watched = anime.watchedEpisodes || 0;
-                const percent = anime.episodes ? Math.min(100, (watched / anime.episodes) * 100) : 0;
+                const watchedEpisodes = anime.watchedEpisodes || 0;
+                const progressPercent = anime.episodes
+                  ? Math.min(100, (watchedEpisodes / anime.episodes) * 100)
+                  : 0;
+                const reachedLastEpisode = Boolean(
+                  anime.episodes && watchedEpisodes >= anime.episodes
+                );
+
                 return (
                   <div
                     key={anime.id}
@@ -90,128 +140,127 @@ function WatchlistPage() {
                       <AnimePoster src={anime.image} title={anime.title} />
                       <p style={{ padding: '0.75rem', fontWeight: 600 }}>{anime.title}</p>
                     </Link>
-                                     <div style={{ display: 'flex', gap: '2px', padding: '0 0.75rem 0.4rem' }}>
-                   {[1, 2, 3, 4, 5].map((star) => (
-                     <button
-                       key={star}
-                       type="button"
-                       onClick={() => rateAnime(anime.id, star)}
-                       aria-label={`Puntuar ${star} de 5`}
-                       style={{
-                         background: 'none',
-                         border: 'none',
-                         cursor: 'pointer',
-                         fontSize: '1.1rem',
-                         color: star <= (anime.rating || 0) ? 'var(--warning)' : 'var(--border)',
-                         padding: 0,
-                       }}
-                     >
-                       ★
-                     </button>
-                   ))}
-                 </div>
-                  <div style={{ padding: '0 0.75rem 0.6rem' }}>
-                   <div
-                     style={{
-                       display: 'flex',
-                       alignItems: 'center',
-                       justifyContent: 'space-between',
-                       fontSize: '0.82rem',
-                       color: 'var(--text-secondary)',
-                       marginBottom: '0.35rem',
-                     }}
-                   >
-                     <button
-                       type="button"
-                       onClick={() => updateProgress(anime.id, -1)}
-                       disabled={watched === 0}
-                       style={{
-                         width: '26px',
-                         height: '26px',
-                         borderRadius: '6px',
-                         border: '1px solid var(--border)',
-                         background: 'var(--bg-elevated)',
-                         cursor: watched === 0 ? 'not-allowed' : 'pointer',
-                         opacity: watched === 0 ? 0.4 : 1,
-                       }}
-                     >
-                       -
-                     </button>
 
-                     <span>
-                       {watched} / {anime.episodes || '?'} eps
-                     </span>
+                    {/* Valoración personal de 1 a 5 estrellas */}
+                    <div style={{ display: 'flex', gap: '2px', padding: '0 0.75rem 0.4rem' }}>
+                      {RATING_STARS.map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => rateAnime(anime.id, star)}
+                          aria-label={`Puntuar ${star} de 5`}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            fontSize: '1.1rem',
+                            color: star <= (anime.rating || 0) ? 'var(--warning)' : 'var(--border)',
+                            padding: 0,
+                          }}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
 
-                     <button
-                       type="button"
-                       onClick={() => updateProgress(anime.id, 1)}
-                       disabled={Boolean(anime.episodes && watched >= anime.episodes)}
-                       style={{
-                         width: '26px',
-                         height: '26px',
-                         borderRadius: '6px',
-                         border: '1px solid var(--border)',
-                         background: 'var(--bg-elevated)',
-                         cursor:
-                           anime.episodes && watched >= anime.episodes
-                             ? 'not-allowed'
-                             : 'pointer',
-                         opacity: anime.episodes && watched >= anime.episodes ? 0.4 : 1,
-                       }}
-                     >
-                       +
-                     </button>
-                   </div>
+                    {/* Contador de episodios y barra de progreso */}
+                    <div style={{ padding: '0 0.75rem 0.6rem' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          fontSize: '0.82rem',
+                          color: 'var(--text-secondary)',
+                          marginBottom: '0.35rem',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => updateProgress(anime.id, -1)}
+                          disabled={watchedEpisodes === 0}
+                          style={{
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--bg-elevated)',
+                            cursor: watchedEpisodes === 0 ? 'not-allowed' : 'pointer',
+                            opacity: watchedEpisodes === 0 ? 0.4 : 1,
+                          }}
+                        >
+                          -
+                        </button>
 
-                   {anime.episodes && (
-                     <div
-                       style={{
-                         height: '5px',
-                         borderRadius: '999px',
-                         background: 'var(--bg-elevated)',
-                         overflow: 'hidden',
-                       }}
-                     >
-                       <div
-                         style={{
-                           width: `${percent}%`,
-                           height: '100%',
-                           background:
-                             currentStatus === 'terminado' ? 'var(--success)' : 'var(--accent)',
-                           transition: 'width 0.25s ease',
-                         }}
-                       />
-                     </div>
-                   )}
-                 </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: '4px',
-                        padding: '0 0.75rem 0.5rem',
-                      }}
-                    >
-                  
-                      {STATUSES.map((st) => {
-                        const active = currentStatus === st.value;
+                        <span>
+                          {watchedEpisodes} / {anime.episodes || '?'} eps
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => updateProgress(anime.id, 1)}
+                          disabled={reachedLastEpisode}
+                          style={{
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--bg-elevated)',
+                            cursor: reachedLastEpisode ? 'not-allowed' : 'pointer',
+                            opacity: reachedLastEpisode ? 0.4 : 1,
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {anime.episodes && (
+                        <div
+                          style={{
+                            height: '5px',
+                            borderRadius: '999px',
+                            background: 'var(--bg-elevated)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${progressPercent}%`,
+                              height: '100%',
+                              background:
+                                currentStatus === 'terminado' ? 'var(--success)' : 'var(--accent)',
+                              transition: 'width 0.25s ease',
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Selector rápido de estado */}
+                    <div style={{ display: 'flex', gap: '4px', padding: '0 0.75rem 0.5rem' }}>
+                      {WATCHLIST_STATUSES.map((statusOption) => {
+                        const isActive = currentStatus === statusOption.value;
                         return (
                           <button
-                            key={st.value}
+                            key={statusOption.value}
                             type="button"
-                            onClick={() => updateStatus(anime.id, st.value)}
+                            onClick={() => updateStatus(anime.id, statusOption.value)}
                             style={{
                               flex: 1,
                               padding: '0.3rem 0.2rem',
                               fontSize: '0.72rem',
                               fontWeight: 600,
                               borderRadius: '6px',
-                              border: `1px solid ${active ? st.color : 'var(--border)'}`,
-                              background: active ? st.color : 'transparent',
-                              color: active && st.value === 'pendiente' ? '#111' : 'var(--text-primary)',
+                              border: `1px solid ${isActive ? statusOption.color : 'var(--border)'}`,
+                              background: isActive ? statusOption.color : 'transparent',
+                              color:
+                                isActive && statusOption.value === 'pendiente'
+                                  ? '#111'
+                                  : 'var(--text-primary)',
                               cursor: 'pointer',
                             }}
                           >
-                            {st.label}
+                            {statusOption.label}
                           </button>
                         );
                       })}
