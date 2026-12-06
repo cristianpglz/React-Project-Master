@@ -6,8 +6,6 @@ Aplicación web en **React + Vite** para explorar un catálogo de series anime, 
 
 ## Capturas de pantalla
 
-> Guarda tus capturas dentro de `docs/screenshots/` con estos nombres (o actualiza las rutas) para que se muestren automáticamente en GitHub.
-
 ### Catálogo principal (buscador, filtros y paginación)
 ![Catálogo principal de Kitsune Hub](./docs/screenshots/Principal.png)
 
